@@ -6,9 +6,36 @@ import { changeGrams, draftFromInterpretation, type Draft, type InterpretedResul
 import { dayTotals, lisbonDay } from '../lib/dayTotals';
 import { deleteMeal, fetchTodayMeals, saveMeal, type MealOfDay } from '../lib/meals';
 import { sumNutrition, type Nutrition } from '../../supabase/functions/_shared/nutrition';
+import { router, useFocusEffect } from 'expo-router';
+import { progress, type Goals } from '../lib/goals';
+import { fetchGoals } from '../lib/goalsApi';
 
 function formatNutrition(n: Nutrition): string {
     return `${Math.round(n.kcal)} kcal · P ${Math.round(n.protein)} g · H ${Math.round(n.carbs)} g · G ${Math.round(n.fat)} g`;
+}
+
+function ProgressRow({ label, unit, total, goal }: { label: string; unit: string; total: number; goal: number }) {
+    const p = progress(total, goal);
+    const hint =
+        p.status === 'below' ? `faltam ${p.remaining} ${unit}` : p.status === 'reached' ? 'atingido' : `+${-p.remaining} ${unit}`;
+    return (
+        <View style={styles.progress}>
+            <View style={styles.row}>
+                <Text style={styles.flex}>
+                    {label}: {p.total} / {p.goal} {unit}
+                </Text>
+                <Text style={styles.muted}>{hint}</Text>
+            </View>
+            <View style={styles.track}>
+                <View
+                    style={[
+                        styles.fill,
+                        { width: `${Math.round(p.fraction * 100)}%`, backgroundColor: p.status === 'above' ? '#d80' : '#2a7' },
+                    ]}
+                />
+            </View>
+        </View>
+    );
 }
 
 export default function HomeScreen() {
@@ -29,6 +56,16 @@ export default function HomeScreen() {
     useEffect(() => {
         loadMeals();
     }, [loadMeals]);
+
+    const [goals, setGoals] = useState<Goals | null>(null);
+
+useFocusEffect(
+    useCallback(() => {
+        fetchGoals()
+            .then(setGoals)
+            .catch(() => setError('Não consegui carregar os objetivos.'));
+    }, []),
+);
 
     async function handleCalculate() {
         setLoading(true);
@@ -87,9 +124,23 @@ export default function HomeScreen() {
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
             <Text style={styles.title}>Hoje</Text>
             <Text style={styles.kcal}>{Math.round(todayTotals.kcal)} kcal</Text>
-            <Text style={styles.center}>
-                P {Math.round(todayTotals.protein)} g · H {Math.round(todayTotals.carbs)} g · G {Math.round(todayTotals.fat)} g
-            </Text>
+            {goals ? (
+                <View style={styles.card}>
+                    <ProgressRow label="Calorias" unit="kcal" total={todayTotals.kcal} goal={goals.kcal} />
+                    <ProgressRow label="Proteína" unit="g" total={todayTotals.protein} goal={goals.protein} />
+                    <ProgressRow label="Hidratos" unit="g" total={todayTotals.carbs} goal={goals.carbs} />
+                    <ProgressRow label="Gordura" unit="g" total={todayTotals.fat} goal={goals.fat} />
+                </View>
+            ) : (
+                <>
+                    <Text style={styles.center}>
+                        P {Math.round(todayTotals.protein)} g · H {Math.round(todayTotals.carbs)} g · G {Math.round(todayTotals.fat)} g
+                    </Text>
+                    <Pressable onPress={() => router.push('/goals')}>
+                        <Text style={styles.link}>Defina os seus objetivos para ver o progresso do dia</Text>
+                    </Pressable>
+                </>
+            )}
 
             {draft ? (
                 <View style={styles.card}>
@@ -159,6 +210,9 @@ export default function HomeScreen() {
                 </View>
             ))}
 
+            <Pressable onPress={() => router.push('/goals')}>
+                <Text style={styles.center}>Objetivos</Text>
+            </Pressable>
             <Pressable onPress={() => supabase.auth.signOut()}>
                 <Text style={styles.center}>Sair</Text>
             </Pressable>
@@ -183,4 +237,8 @@ const styles = StyleSheet.create({
     error: { color: '#c00', textAlign: 'center' },
     button: { backgroundColor: '#222', borderRadius: 8, padding: 14, alignItems: 'center' },
     buttonText: { color: '#fff', fontWeight: 'bold' },
+    progress: { gap: 4 },
+    track: { height: 8, borderRadius: 4, backgroundColor: '#eee', overflow: 'hidden' },
+    fill: { height: '100%', borderRadius: 4 },
+    link: { textAlign: 'center', color: '#06c' },
 });
