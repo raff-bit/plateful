@@ -1,77 +1,186 @@
-import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { supabase } from '../lib/supabase';
-import type { Nutrition } from '../../supabase/functions/_shared/nutrition';
+import { changeGrams, draftFromInterpretation, type Draft, type InterpretedResultItem } from '../lib/draft';
+import { dayTotals, lisbonDay } from '../lib/dayTotals';
+import { deleteMeal, fetchTodayMeals, saveMeal, type MealOfDay } from '../lib/meals';
+import { sumNutrition, type Nutrition } from '../../supabase/functions/_shared/nutrition';
 
-type ResultItem = { namePt: string; grams: number; estimated: boolean; nutrition: Nutrition | null };
-type MealResult = { items: ResultItem[]; total: Nutrition };
+function formatNutrition(n: Nutrition): string {
+    return `${Math.round(n.kcal)} kcal · P ${Math.round(n.protein)} g · H ${Math.round(n.carbs)} g · G ${Math.round(n.fat)} g`;
+}
 
 export default function HomeScreen() {
     const [text, setText] = useState('');
     const [loading, setLoading] = useState(false);
-    const [result, setResult] = useState<MealResult | null>(null);
+    const [draft, setDraft] = useState<Draft | null>(null);
+    const [meals, setMeals] = useState<MealOfDay[]>([]);
     const [error, setError] = useState<string | null>(null);
 
-    async function handleSubmit() {
+    const loadMeals = useCallback(async () => {
+        try {
+            setMeals(await fetchTodayMeals());
+        } catch {
+            setError('Não consegui carregar as refeições de hoje.');
+        }
+    }, []);
+
+    useEffect(() => {
+        loadMeals();
+    }, [loadMeals]);
+
+    async function handleCalculate() {
         setLoading(true);
         setError(null);
-        const { data, error: invokeError } = await supabase.functions.invoke<MealResult>('interpret', {
-            body: { text },
-        });
+        const { data, error: invokeError } = await supabase.functions.invoke<{ items: InterpretedResultItem[] }>(
+            'interpret',
+            { body: { text } },
+        );
         setLoading(false);
         if (invokeError || !data) {
             setError('Não consegui calcular. Verifique a rede e tente outra vez.');
             return;
         }
-        setResult(data);
+        setDraft(draftFromInterpretation(data.items));
     }
 
+    function handleGramsChange(index: number, value: string) {
+        const grams = Number(value.replace(',', '.'));
+        if (!draft || !(grams > 0 && grams <= 5000)) return;
+        setDraft({ ...draft, items: draft.items.map((item, i) => (i === index ? changeGrams(item, grams) : item)) });
+    }
+
+    function handleRemoveItem(index: number) {
+        if (!draft) return;
+        setDraft({ ...draft, items: draft.items.filter((_, i) => i !== index) });
+    }
+
+    async function handleSave() {
+        if (!draft) return;
+        setLoading(true);
+        setError(null);
+        try {
+            await saveMeal(text, draft.items);
+            setDraft(null);
+            setText('');
+            await loadMeals();
+        } catch {
+            setError('Não consegui guardar. O rascunho continua aqui, tente outra vez.');
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    async function handleDeleteMeal(id: string) {
+        try {
+            await deleteMeal(id);
+            await loadMeals();
+        } catch {
+            setError('Não consegui apagar a refeição.');
+        }
+    }
+
+    const todayTotals = dayTotals(meals, lisbonDay(new Date()));
+
     return (
-        <View style={styles.container}>
-            <Text style={styles.title}>Plateful</Text>
-            {result && (
-                <View style={styles.result}>
-                    <Text style={styles.kcal}>{Math.round(result.total.kcal)} kcal</Text>
-                    <Text>
-                        P {Math.round(result.total.protein)} g · H {Math.round(result.total.carbs)} g · G{' '}
-                        {Math.round(result.total.fat)} g
-                    </Text>
-                    {result.items.map((item, index) => (
-                        <Text key={index} style={styles.item}>
-                            {item.namePt}: {item.grams} g{item.estimated ? ' (estimado)' : ''}
-                            {item.nutrition ? ` · ${Math.round(item.nutrition.kcal)} kcal` : ' · não encontrado'}
-                        </Text>
+        <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+            <Text style={styles.title}>Hoje</Text>
+            <Text style={styles.kcal}>{Math.round(todayTotals.kcal)} kcal</Text>
+            <Text style={styles.center}>
+                P {Math.round(todayTotals.protein)} g · H {Math.round(todayTotals.carbs)} g · G {Math.round(todayTotals.fat)} g
+            </Text>
+
+            {draft ? (
+                <View style={styles.card}>
+                    <Text style={styles.section}>Confirmar refeição</Text>
+                    {draft.items.map((item, index) => (
+                        <View key={`${item.food.foodId}-${index}`} style={styles.row}>
+                            <View style={styles.flex}>
+                                <Text>
+                                    {item.name}
+                                    {item.estimated ? ' (estimado)' : ''}
+                                </Text>
+                                <Text style={styles.muted}>{formatNutrition(item.nutrition)}</Text>
+                            </View>
+                            <TextInput
+                                style={styles.grams}
+                                defaultValue={String(item.grams)}
+                                keyboardType="numeric"
+                                onChangeText={(value) => handleGramsChange(index, value)}
+                            />
+                            <Text>g</Text>
+                            <Pressable onPress={() => handleRemoveItem(index)} hitSlop={8}>
+                                <Text style={styles.remove}>✕</Text>
+                            </Pressable>
+                        </View>
                     ))}
+                    {draft.notFound.length > 0 && (
+                        <Text style={styles.muted}>Não encontrei: {draft.notFound.join(', ')}.</Text>
+                    )}
+                    <Text style={styles.section}>
+                        Total: {formatNutrition(sumNutrition(draft.items.map((item) => item.nutrition)))}
+                    </Text>
+                    <Pressable style={styles.button} onPress={handleSave} disabled={loading || draft.items.length === 0}>
+                        {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Guardar</Text>}
+                    </Pressable>
+                    <Pressable onPress={() => setDraft(null)}>
+                        <Text style={styles.center}>Cancelar</Text>
+                    </Pressable>
+                </View>
+            ) : (
+                <View style={styles.card}>
+                    <TextInput
+                        style={styles.input}
+                        placeholder="O que comeu? Ex.: 2 ovos e uma torrada"
+                        value={text}
+                        onChangeText={setText}
+                        multiline
+                    />
+                    <Pressable style={styles.button} onPress={handleCalculate} disabled={loading || text.trim() === ''}>
+                        {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Calcular</Text>}
+                    </Pressable>
                 </View>
             )}
-            <TextInput
-                style={styles.input}
-                placeholder="O que comeu? Ex.: 2 ovos e uma torrada"
-                value={text}
-                onChangeText={setText}
-                multiline
-            />
+
             {error && <Text style={styles.error}>{error}</Text>}
-            <Pressable style={styles.button} onPress={handleSubmit} disabled={loading || text.trim() === ''}>
-                {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Calcular</Text>}
-            </Pressable>
+
+            <Text style={styles.section}>Refeições de hoje</Text>
+            {meals.length === 0 && <Text style={styles.muted}>Ainda nada registado hoje.</Text>}
+            {meals.map((meal) => (
+                <View key={meal.id} style={styles.row}>
+                    <View style={styles.flex}>
+                        <Text>{meal.originalText}</Text>
+                        <Text style={styles.muted}>{formatNutrition(sumNutrition(meal.items))}</Text>
+                    </View>
+                    <Pressable onPress={() => handleDeleteMeal(meal.id)} hitSlop={8}>
+                        <Text style={styles.remove}>Apagar</Text>
+                    </Pressable>
+                </View>
+            ))}
+
             <Pressable onPress={() => supabase.auth.signOut()}>
-                <Text>Sair</Text>
+                <Text style={styles.center}>Sair</Text>
             </Pressable>
             <StatusBar style="auto" />
-        </View>
+        </ScrollView>
     );
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: '#fff', padding: 24, justifyContent: 'center', gap: 12 },
-    title: { fontSize: 32, fontWeight: 'bold', textAlign: 'center' },
-    result: { alignItems: 'center', gap: 4 },
-    kcal: { fontSize: 40, fontWeight: 'bold' },
-    item: { color: '#555' },
+    container: { padding: 24, paddingTop: 64, gap: 12, backgroundColor: '#fff' },
+    title: { fontSize: 28, fontWeight: 'bold', textAlign: 'center' },
+    kcal: { fontSize: 40, fontWeight: 'bold', textAlign: 'center' },
+    center: { textAlign: 'center' },
+    card: { gap: 10, padding: 12, borderWidth: 1, borderColor: '#eee', borderRadius: 12 },
+    section: { fontWeight: 'bold', marginTop: 8 },
+    row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    flex: { flex: 1 },
+    muted: { color: '#666' },
+    grams: { borderWidth: 1, borderColor: '#ccc', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4, minWidth: 60, textAlign: 'right' },
+    remove: { color: '#c00' },
     input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 12, minHeight: 80 },
-    error: { color: '#c00' },
+    error: { color: '#c00', textAlign: 'center' },
     button: { backgroundColor: '#222', borderRadius: 8, padding: 14, alignItems: 'center' },
     buttonText: { color: '#fff', fontWeight: 'bold' },
 });
