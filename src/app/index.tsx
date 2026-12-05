@@ -10,6 +10,9 @@ import { router, useFocusEffect } from 'expo-router';
 import { progress, type Goals } from '../lib/goals';
 import { fetchGoals } from '../lib/goalsApi';
 
+const INSA_CITATION =
+    'Fonte: Base de Dados da Composição de Alimentos. Instituto Nacional de Saúde Doutor Ricardo Jorge, I. P. - INSA. v 7.1 - 2026.';
+
 function formatNutrition(n: Nutrition): string {
     return `${Math.round(n.kcal)} kcal · P ${Math.round(n.protein)} g · H ${Math.round(n.carbs)} g · G ${Math.round(n.fat)} g`;
 }
@@ -59,13 +62,13 @@ export default function HomeScreen() {
 
     const [goals, setGoals] = useState<Goals | null>(null);
 
-useFocusEffect(
-    useCallback(() => {
-        fetchGoals()
-            .then(setGoals)
-            .catch(() => setError('Não consegui carregar os objetivos.'));
-    }, []),
-);
+    useFocusEffect(
+        useCallback(() => {
+            fetchGoals()
+                .then(setGoals)
+                .catch(() => setError('Não consegui carregar os objetivos.'));
+        }, []),
+    );
 
     async function handleCalculate() {
         setLoading(true);
@@ -153,6 +156,9 @@ useFocusEffect(
                                     {item.estimated ? ' (estimado)' : ''}
                                 </Text>
                                 <Text style={styles.muted}>{formatNutrition(item.nutrition)}</Text>
+                                <Text style={styles.muted}>
+                                    {item.food.source.toUpperCase()}: {item.food.name}
+                                </Text>
                             </View>
                             <TextInput
                                 style={styles.grams}
@@ -168,6 +174,9 @@ useFocusEffect(
                     ))}
                     {draft.notFound.length > 0 && (
                         <Text style={styles.muted}>Não encontrei: {draft.notFound.join(', ')}.</Text>
+                    )}
+                    {draft.items.some((item) => item.food.source === 'insa') && (
+                        <Text style={styles.muted}>{INSA_CITATION}</Text>
                     )}
                     <Text style={styles.section}>
                         Total: {formatNutrition(sumNutrition(draft.items.map((item) => item.nutrition)))}
