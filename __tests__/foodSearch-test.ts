@@ -62,6 +62,12 @@ describe('pickBest', () => {
   it('uma pesquisa vazia não encontra nada', () => {
     expect(pickBest([], foods)).toBeNull();
   });
+
+    it('ignora alimentos que começam por outro alimento', () => {
+    const snacks = [food('470', 'Bolacha torrada'), food('698', 'Amêndoa, miolo, torrada, sem pele')];
+    expect(pickBest(searchWords('torrada'), snacks)).toBeNull();
+  });
+  
 });
 
 describe('foodFromInsa', () => {
