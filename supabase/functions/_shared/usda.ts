@@ -4,8 +4,7 @@ export type UsdaNutrient = { nutrientId: number; value?: number };
 export type UsdaFood = { fdcId: number; description: string; foodNutrients: UsdaNutrient[] };
 
 export type FoundFood = {
-  source: 'usda';
-  foodId: string;
+  source: 'usda' | 'insa';  foodId: string;
   name: string;
   per100g: Nutrition;
 };
