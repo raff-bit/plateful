@@ -1,0 +1,65 @@
+# Plateful
+
+Calorie tracking where you just write what you ate. Type "2 eggs and a slice of toast" and Plateful turns it into foods, grams and calories, using real nutrition tables instead of guesses.
+
+> Personal project, in active development.
+
+<p>
+  <img src="assets/readme/confirm.jpg" width="260" alt="Meal confirmation: items, grams and source (INSA or USDA)">
+  <img src="assets/readme/today.jpg" width="260" alt="Daily totals against goals">
+  <img src="assets/readme/goals.jpg" width="260" alt="Daily goals">
+</p>
+
+## How it works
+
+1. You describe a meal in free text (Portuguese).
+2. A Supabase Edge Function asks an LLM (Google Gemini) to split it into food items and estimated grams, returned as validated JSON.
+3. Each item is matched against the Portuguese food composition table (INSA), with USDA FoodData Central as a fallback.
+4. You review and adjust the items, then the meal is saved in a single database transaction.
+
+The LLM never provides nutrition values: it only interprets the text. Every number comes from a real database.
+
+## Features
+
+- Email and password login, with row-level security so each user only sees their own data
+- Meal logging from free text, with editable items before saving
+- Daily totals and progress against personal calorie and macro goals
+- Manual entry (values per 100 g) when a food isn't found
+- Server-side retry and clear error messages when the LLM is slow or fails
+
+**Planned:** meal history, weight tracking with a chart, daily reminders, CSV export, LLM accuracy evaluation, Android build.
+
+## Tech stack
+
+- **App:** Expo (React Native), Expo Router, TypeScript
+- **Backend:** Supabase (Postgres, Auth, row-level security, Edge Functions on Deno)
+- **LLM:** Google Gemini
+- **Nutrition data:** INSA food composition table, USDA FoodData Central
+- **Tests:** Jest
+
+## Running locally
+
+1. Create a Supabase project and apply the migrations in `supabase/migrations`.
+2. Copy `.env.example` to `.env` and fill in your project URL and publishable key.
+3. Set the Edge Function secrets `GEMINI_API_KEY` and `USDA_API_KEY`, then deploy `supabase/functions/interpret`.
+4. Install and start: `npm install` and `npx expo start`.
+
+The INSA table is not included in this repository. To use it, download it from INSA and import it with:
+
+```
+node --env-file=<.env> scripts/import-insa.ts <file.xlsx>
+```
+
+The `.env` used here needs `SUPABASE_URL` and `SUPABASE_SECRET_KEY`.
+
+Tests and type checking: `npm test` and `npm run typecheck`.
+
+## Data sources
+
+Fonte: Base de Dados da Composição de Alimentos. Instituto Nacional de Saúde Doutor Ricardo Jorge, I. P. - INSA. v 7.1 - 2026.
+
+Nutrition data also from USDA FoodData Central.
+
+## License
+
+[MIT](LICENSE)
