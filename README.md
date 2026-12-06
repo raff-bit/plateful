@@ -4,6 +4,10 @@ Calorie tracking where you just write what you ate. Type "2 eggs and a slice of 
 
 > Personal project, in active development.
 
+<p>
+  <img src="assets/readme/today.jpg" width="280" alt="Daily totals against goals">
+</p>
+
 ## How it works
 
 1. You describe a meal in free text (Portuguese).
