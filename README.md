@@ -5,7 +5,9 @@ Calorie tracking where you just write what you ate. Type "2 eggs and a slice of 
 > Personal project, in active development.
 
 <p>
-  <img src="assets/readme/today.jpg" width="280" alt="Daily totals against goals">
+  <img src="assets/readme/confirm.jpg" width="260" alt="Meal confirmation: items, grams and source (INSA or USDA)">
+  <img src="assets/readme/today.jpg" width="260" alt="Daily totals against goals">
+  <img src="assets/readme/goals.jpg" width="260" alt="Daily goals">
 </p>
 
 ## How it works
