@@ -9,9 +9,11 @@ import { sumNutrition, type Nutrition } from '../../supabase/functions/_shared/n
 import { router, useFocusEffect } from 'expo-router';
 import { progress, type Goals } from '../lib/goals';
 import { fetchGoals } from '../lib/goalsApi';
+import { invokeErrorMessage } from '../lib/invokeErrorMessage';
 
 const INSA_CITATION =
     'Fonte: Base de Dados da Composição de Alimentos. Instituto Nacional de Saúde Doutor Ricardo Jorge, I. P. - INSA. v 7.1 - 2026.';
+const INTERPRET_TIMEOUT_MS = 15_000;
 
 function formatNutrition(n: Nutrition): string {
     return `${Math.round(n.kcal)} kcal · P ${Math.round(n.protein)} g · H ${Math.round(n.carbs)} g · G ${Math.round(n.fat)} g`;
@@ -47,6 +49,7 @@ export default function HomeScreen() {
     const [draft, setDraft] = useState<Draft | null>(null);
     const [meals, setMeals] = useState<MealOfDay[]>([]);
     const [error, setError] = useState<string | null>(null);
+    const [canRetry, setCanRetry] = useState(false);
 
     const loadMeals = useCallback(async () => {
         try {
@@ -73,13 +76,15 @@ export default function HomeScreen() {
     async function handleCalculate() {
         setLoading(true);
         setError(null);
+        setCanRetry(false);
         const { data, error: invokeError } = await supabase.functions.invoke<{ items: InterpretedResultItem[] }>(
             'interpret',
-            { body: { text } },
+            { body: { text }, timeout: INTERPRET_TIMEOUT_MS },
         );
         setLoading(false);
         if (invokeError || !data) {
-            setError('Não consegui calcular. Verifique a rede e tente outra vez.');
+            setError(invokeErrorMessage(invokeError));
+            setCanRetry(true);
             return;
         }
         setDraft(draftFromInterpretation(data.items));
@@ -204,7 +209,12 @@ export default function HomeScreen() {
             )}
 
             {error && <Text style={styles.error}>{error}</Text>}
-
+            {canRetry && !draft && (
+                <Pressable onPress={handleCalculate} disabled={loading}>
+                    <Text style={styles.link}>Tentar outra vez</Text>
+                </Pressable>
+            )}
+            
             <Text style={styles.section}>Refeições de hoje</Text>
             {meals.length === 0 && <Text style={styles.muted}>Ainda nada registado hoje.</Text>}
             {meals.map((meal) => (
