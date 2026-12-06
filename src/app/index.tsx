@@ -2,7 +2,19 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { supabase } from '../lib/supabase';
-import { changeGrams, draftFromInterpretation, type Draft, type InterpretedResultItem } from '../lib/draft';
+import {
+    canSave,
+    changeGrams,
+    changeManualValue,
+    changeName,
+    draftFromInterpretation,
+    manualItem,
+    type Draft,
+    type DraftItem,
+    type InterpretedResultItem,
+    type ManualField,
+    type ManualFood,
+} from '../lib/draft';
 import { dayTotals, lisbonDay } from '../lib/dayTotals';
 import { deleteMeal, fetchTodayMeals, saveMeal, type MealOfDay } from '../lib/meals';
 import { sumNutrition, type Nutrition } from '../../supabase/functions/_shared/nutrition';
@@ -39,6 +51,31 @@ function ProgressRow({ label, unit, total, goal }: { label: string; unit: string
                     ]}
                 />
             </View>
+        </View>
+    );
+}
+
+const MANUAL_FIELDS: { field: ManualField; label: string }[] = [
+    { field: 'kcal', label: 'kcal' },
+    { field: 'protein', label: 'P' },
+    { field: 'carbs', label: 'H' },
+    { field: 'fat', label: 'G' },
+];
+
+function ManualValues({ food, onChange }: { food: ManualFood; onChange: (field: ManualField, text: string) => void }) {
+    return (
+        <View style={styles.row}>
+            <Text style={styles.muted}>Por 100 g:</Text>
+            {MANUAL_FIELDS.map(({ field, label }) => (
+                <TextInput
+                    key={field}
+                    style={[styles.field, styles.flex]}
+                    placeholder={label}
+                    value={food.input[field]}
+                    keyboardType="numeric"
+                    onChangeText={(text) => onChange(field, text)}
+                />
+            ))}
         </View>
     );
 }
@@ -90,10 +127,26 @@ export default function HomeScreen() {
         setDraft(draftFromInterpretation(data.items));
     }
 
+    function updateItem(index: number, change: (item: DraftItem) => DraftItem) {
+        if (!draft) return;
+        setDraft({ ...draft, items: draft.items.map((item, i) => (i === index ? change(item) : item)) });
+    }
+
     function handleGramsChange(index: number, value: string) {
         const grams = Number(value.replace(',', '.'));
-        if (!draft || !(grams > 0 && grams <= 5000)) return;
-        setDraft({ ...draft, items: draft.items.map((item, i) => (i === index ? changeGrams(item, grams) : item)) });
+        if (!(grams > 0 && grams <= 5000)) return;
+        updateItem(index, (item) => changeGrams(item, grams));
+    }
+
+    function handleAddItem() {
+        if (!draft) return;
+        setDraft({ ...draft, items: [...draft.items, manualItem()] });
+    }
+
+    function handleManualMeal() {
+        setError(null);
+        setCanRetry(false);
+        setDraft({ items: [manualItem()] });
     }
 
     function handleRemoveItem(index: number) {
@@ -106,7 +159,7 @@ export default function HomeScreen() {
         setLoading(true);
         setError(null);
         try {
-            await saveMeal(text, draft.items);
+            await saveMeal(text.trim() || 'Registo manual', draft.items);
             setDraft(null);
             setText('');
             await loadMeals();
@@ -154,39 +207,64 @@ export default function HomeScreen() {
                 <View style={styles.card}>
                     <Text style={styles.section}>Confirmar refeição</Text>
                     {draft.items.map((item, index) => (
-                        <View key={`${item.food.foodId}-${index}`} style={styles.row}>
-                            <View style={styles.flex}>
-                                <Text>
-                                    {item.name}
-                                    {item.estimated ? ' (estimado)' : ''}
-                                </Text>
-                                <Text style={styles.muted}>{formatNutrition(item.nutrition)}</Text>
-                                <Text style={styles.muted}>
-                                    {item.food.source.toUpperCase()}: {item.food.name}
-                                </Text>
+                        <View key={`${item.food.foodId}-${index}`} style={styles.item}>
+                            <View style={styles.row}>
+                                <View style={styles.flex}>
+                                    {item.food.source === 'manual' ? (
+                                        <TextInput
+                                            style={styles.field}
+                                            placeholder="Nome do alimento"
+                                            value={item.name}
+                                            onChangeText={(value) => updateItem(index, (it) => changeName(it, value))}
+                                        />
+                                    ) : (
+                                        <Text>
+                                            {item.name}
+                                            {item.estimated ? ' (estimado)' : ''}
+                                        </Text>
+                                    )}
+                                    <Text style={styles.muted}>
+                                        {item.nutrition ? formatNutrition(item.nutrition) : 'Por preencher'}
+                                    </Text>
+                                    {item.food.source !== 'manual' && (
+                                        <Text style={styles.muted}>
+                                            {item.food.source.toUpperCase()}: {item.food.name}
+                                        </Text>
+                                    )}
+                                </View>
+                                <TextInput
+                                    style={styles.grams}
+                                    defaultValue={String(item.grams)}
+                                    keyboardType="numeric"
+                                    onChangeText={(value) => handleGramsChange(index, value)}
+                                />
+                                <Text>g</Text>
+                                <Pressable onPress={() => handleRemoveItem(index)} hitSlop={8}>
+                                    <Text style={styles.remove}>✕</Text>
+                                </Pressable>
                             </View>
-                            <TextInput
-                                style={styles.grams}
-                                defaultValue={String(item.grams)}
-                                keyboardType="numeric"
-                                onChangeText={(value) => handleGramsChange(index, value)}
-                            />
-                            <Text>g</Text>
-                            <Pressable onPress={() => handleRemoveItem(index)} hitSlop={8}>
-                                <Text style={styles.remove}>✕</Text>
-                            </Pressable>
+                            {item.food.source === 'manual' && (
+                                <ManualValues
+                                    food={item.food}
+                                    onChange={(field, value) => updateItem(index, (it) => changeManualValue(it, field, value))}
+                                />
+                            )}
                         </View>
                     ))}
-                    {draft.notFound.length > 0 && (
-                        <Text style={styles.muted}>Não encontrei: {draft.notFound.join(', ')}.</Text>
-                    )}
+                    <Pressable onPress={handleAddItem}>
+                        <Text style={styles.link}>+ Adicionar item à mão</Text>
+                    </Pressable>
                     {draft.items.some((item) => item.food.source === 'insa') && (
                         <Text style={styles.muted}>{INSA_CITATION}</Text>
                     )}
                     <Text style={styles.section}>
-                        Total: {formatNutrition(sumNutrition(draft.items.map((item) => item.nutrition)))}
+                        Total: {formatNutrition(sumNutrition(draft.items.flatMap((item) => (item.nutrition ? [item.nutrition] : []))))}
                     </Text>
-                    <Pressable style={styles.button} onPress={handleSave} disabled={loading || draft.items.length === 0}>
+                    <Pressable
+                        style={[styles.button, !canSave(draft) && styles.disabled]}
+                        onPress={handleSave}
+                        disabled={loading || !canSave(draft)}
+                    >
                         {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Guardar</Text>}
                     </Pressable>
                     <Pressable onPress={() => setDraft(null)}>
@@ -205,6 +283,9 @@ export default function HomeScreen() {
                     <Pressable style={styles.button} onPress={handleCalculate} disabled={loading || text.trim() === ''}>
                         {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Calcular</Text>}
                     </Pressable>
+                    <Pressable onPress={handleManualMeal}>
+                        <Text style={styles.link}>Registar à mão</Text>
+                    </Pressable>
                 </View>
             )}
 
@@ -214,7 +295,7 @@ export default function HomeScreen() {
                     <Text style={styles.link}>Tentar outra vez</Text>
                 </Pressable>
             )}
-            
+
             <Text style={styles.section}>Refeições de hoje</Text>
             {meals.length === 0 && <Text style={styles.muted}>Ainda nada registado hoje.</Text>}
             {meals.map((meal) => (
@@ -260,4 +341,7 @@ const styles = StyleSheet.create({
     track: { height: 8, borderRadius: 4, backgroundColor: '#eee', overflow: 'hidden' },
     fill: { height: '100%', borderRadius: 4 },
     link: { textAlign: 'center', color: '#06c' },
+    item: { gap: 6 },
+    field: { borderWidth: 1, borderColor: '#ccc', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 },
+    disabled: { opacity: 0.4 },
 });
