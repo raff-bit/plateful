@@ -1,11 +1,12 @@
 import { supabase } from './supabase';
 import { toSaveItems, type DraftItem } from './draft';
-import { lisbonDay, type SavedMeal } from './dayTotals';
+import { lisbonDay } from './dayTotals';
 import { historyDays, type HistoryDay } from './history';
 import type { Nutrition } from '../../supabase/functions/_shared/nutrition';
 
-export type MealOfDay = SavedMeal & {
+export type MealOfDay = {
   id: string;
+  eatenAt: string;
   originalText: string;
   items: (Nutrition & { name: string })[];
 };

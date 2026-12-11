@@ -15,3 +15,13 @@ export function formatDay(day: string): string {
   const text = dayFormat.format(new Date(`${day}T12:00:00Z`));
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+const timeFormat = new Intl.DateTimeFormat('pt-PT', {
+  timeZone: 'Europe/Lisbon',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+export function formatTime(instant: string): string {
+  return timeFormat.format(new Date(instant));
+}
