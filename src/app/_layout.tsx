@@ -26,6 +26,7 @@ export default function RootLayout() {
       <Stack.Protected guard={isLoggedIn}>
         <Stack.Screen name="index" />
         <Stack.Screen name="goals" options={{ headerShown: true, title: 'Objetivos' }} />
+        <Stack.Screen name="history/index" options={{ headerShown: true, title: 'Histórico' }} />
       </Stack.Protected>
       <Stack.Protected guard={!isLoggedIn}>
         <Stack.Screen name="login" />
