@@ -25,3 +25,11 @@ const timeFormat = new Intl.DateTimeFormat('pt-PT', {
 export function formatTime(instant: string): string {
   return timeFormat.format(new Date(instant));
 }
+
+export function formatKg(kg: number): string {
+  return `${kg.toFixed(1).replace('.', ',')} kg`;
+}
+
+export function formatShortDay(day: string): string {
+  return `${day.slice(8)}/${day.slice(5, 7)}`;
+}
