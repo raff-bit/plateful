@@ -310,6 +310,9 @@ export default function HomeScreen() {
             <Pressable onPress={() => router.push('/history')}>
                 <Text style={styles.center}>Histórico</Text>
             </Pressable>
+             <Pressable onPress={() => router.push('/weight')}>
+                <Text style={styles.center}>Peso</Text>
+            </Pressable>
             <Pressable onPress={() => router.push('/goals')}>
                 <Text style={styles.center}>Objetivos</Text>
             </Pressable>

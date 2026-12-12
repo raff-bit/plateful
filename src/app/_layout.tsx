@@ -28,10 +28,11 @@ export default function RootLayout() {
         <Stack.Screen name="goals" options={{ headerShown: true, title: 'Objetivos' }} />
         <Stack.Screen name="history/index" options={{ headerShown: true, title: 'Histórico' }} />
         <Stack.Screen name="history/[day]" options={{ headerShown: true }} />
+        <Stack.Screen name="weight" options={{ headerShown: true, title: 'Peso' }} />
       </Stack.Protected>
       <Stack.Protected guard={!isLoggedIn}>
         <Stack.Screen name="login" />
       </Stack.Protected>
-    </Stack>
+    </Stack >
   );
 }
