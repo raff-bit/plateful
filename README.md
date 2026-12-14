@@ -56,7 +56,9 @@ Tests and type checking: `npm test` and `npm run typecheck`.
 
 ## Data sources
 
-Fonte: Base de Dados da Composição de Alimentos. Instituto Nacional de Saúde Doutor Ricardo Jorge, I. P. - INSA. v 7.1 - 2026.
+Instituto Nacional de Saúde Doutor Ricardo Jorge, I. P.- INSA. Tabela da Composição de Alimentos, v 7.1 [base de dados online]. Lisboa. 2026, [consult. 2026-12-05]. Disponível em: https://portfir.insa.min-saude.pt/pt/
+
+The INSA table is free to use, with this citation.
 
 Nutrition data also from USDA FoodData Central.
 
