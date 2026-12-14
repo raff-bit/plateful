@@ -25,7 +25,7 @@ import { invokeErrorMessage } from '../lib/invokeErrorMessage';
 import { formatNutrition } from '../lib/format';
 
 const INSA_CITATION =
-    'Fonte: Base de Dados da Composição de Alimentos. Instituto Nacional de Saúde Doutor Ricardo Jorge, I. P. - INSA. v 7.1 - 2026.';
+    'Fonte: Instituto Nacional de Saúde Doutor Ricardo Jorge, I. P.- INSA. Tabela da Composição de Alimentos, v 7.1 [base de dados online]. Lisboa. 2026, [consult. 2026-12-05]. Disponível em: https://portfir.insa.min-saude.pt/pt/';
 const INTERPRET_TIMEOUT_MS = 15_000;
 
 function ProgressRow({ label, unit, total, goal }: { label: string; unit: string; total: number; goal: number }) {
