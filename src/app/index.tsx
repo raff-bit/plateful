@@ -23,6 +23,7 @@ import { progress, type Goals } from '../lib/goals';
 import { fetchGoals } from '../lib/goalsApi';
 import { invokeErrorMessage } from '../lib/invokeErrorMessage';
 import { formatNutrition } from '../lib/format';
+import { exportMealsCsv } from '../lib/exportMeals';
 
 const INSA_CITATION =
     'Fonte: Instituto Nacional de Saúde Doutor Ricardo Jorge, I. P.- INSA. Tabela da Composição de Alimentos, v 7.1 [base de dados online]. Lisboa. 2026, [consult. 2026-12-05]. Disponível em: https://portfir.insa.min-saude.pt/pt/';
@@ -84,6 +85,8 @@ export default function HomeScreen() {
     const [meals, setMeals] = useState<MealOfDay[]>([]);
     const [error, setError] = useState<string | null>(null);
     const [canRetry, setCanRetry] = useState(false);
+    const [exporting, setExporting] = useState(false);
+    const [exportMessage, setExportMessage] = useState<string | null>(null);
 
     const loadMeals = useCallback(async () => {
         try {
@@ -177,6 +180,19 @@ export default function HomeScreen() {
     }
 
     const todayTotals = dayTotals(meals, lisbonDay(new Date()));
+
+    async function handleExport() {
+        setExporting(true);
+        setExportMessage(null);
+        try {
+            const result = await exportMealsCsv();
+            if (result === 'empty') setExportMessage('Ainda não há refeições para exportar.');
+        } catch {
+            setExportMessage('Não consegui exportar. Tente outra vez.');
+        } finally {
+            setExporting(false);
+        }
+    }
 
     return (
         <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
@@ -310,12 +326,18 @@ export default function HomeScreen() {
             <Pressable onPress={() => router.push('/history')}>
                 <Text style={styles.center}>Histórico</Text>
             </Pressable>
-             <Pressable onPress={() => router.push('/weight')}>
+            <Pressable onPress={() => router.push('/weight')}>
                 <Text style={styles.center}>Peso</Text>
             </Pressable>
             <Pressable onPress={() => router.push('/goals')}>
                 <Text style={styles.center}>Objetivos</Text>
             </Pressable>
+            <Pressable onPress={handleExport} disabled={exporting}>
+                <Text style={[styles.center, exporting && styles.disabled]}>
+                    {exporting ? 'A exportar…' : 'Exportar CSV'}
+                </Text>
+            </Pressable>
+            {exportMessage && <Text style={[styles.muted, styles.center]}>{exportMessage}</Text>}
             <Pressable onPress={() => supabase.auth.signOut()}>
                 <Text style={styles.center}>Sair</Text>
             </Pressable>
