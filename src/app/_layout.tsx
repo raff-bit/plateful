@@ -1,25 +1,48 @@
 import { useEffect, useState } from 'react';
-import { Stack } from 'expo-router';
+import { Stack, router } from 'expo-router';
+import * as Notifications from 'expo-notifications';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import { REMINDER_URL, disableReminder } from '../lib/reminder';
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: false,
+    shouldSetBadge: false,
+  }),
+});
 
 export default function RootLayout() {
   const [session, setSession] = useState<Session | null>(null);
   const [checking, setChecking] = useState(true);
 
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    const { data } = supabase.auth.onAuthStateChange((event, newSession) => {
       setSession(newSession);
       setChecking(false);
+      if (event === 'SIGNED_OUT') {
+        disableReminder().catch(() => {});
+      }
     });
     return () => data.subscription.unsubscribe();
   }, []);
 
+  const isLoggedIn = session !== null;
+  const lastResponse = Notifications.useLastNotificationResponse();
+
+  useEffect(() => {
+    if (checking || !isLoggedIn || !lastResponse) return;
+    if (lastResponse.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
+    if (lastResponse.notification.request.content.data?.url !== REMINDER_URL) return;
+    Notifications.clearLastNotificationResponse();
+    router.push(REMINDER_URL);
+  }, [checking, isLoggedIn, lastResponse]);
+
   if (checking) {
     return null;
   }
-
-  const isLoggedIn = session !== null;
 
   return (
     <Stack screenOptions={{ headerShown: false }}>

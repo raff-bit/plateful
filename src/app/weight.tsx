@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { lisbonDay } from '../lib/dayTotals';
 import { formatDay, formatKg, formatShortDay } from '../lib/format';
 import { MAX_KG, MIN_KG, parseWeight } from '../lib/weight';
 import { addDays, type Period, type Weighing } from '../lib/weightChart';
 import { deleteWeight, fetchWeights, saveWeight } from '../lib/weightsApi';
-import { WeightChart } from '../components/weightChart.tsx';
+import { WeightChart } from '../components/WeightChart';
+import { disableReminder, enableReminder, getReminder } from '../lib/reminder';
+import { formatReminderTime, parseReminderTime } from '../lib/reminderTime';
 
 const DAYS_BACK = 7;
 
@@ -24,6 +27,7 @@ function dayLabel(day: string, today: string): string {
 export default function WeightScreen() {
     const today = lisbonDay(new Date());
     const { width } = useWindowDimensions();
+    const headerHeight = useHeaderHeight();
     const days = Array.from({ length: DAYS_BACK + 1 }, (_, n) => addDays(today, -n));
 
     const [weighings, setWeighings] = useState<Weighing[]>([]);
@@ -33,6 +37,10 @@ export default function WeightScreen() {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [reminderOn, setReminderOn] = useState(false);
+    const [reminderText, setReminderText] = useState('');
+    const [reminderMessage, setReminderMessage] = useState<string | null>(null);
+    const [reminderBusy, setReminderBusy] = useState(false);
 
     async function reload() {
         try {
@@ -47,7 +55,46 @@ export default function WeightScreen() {
 
     useEffect(() => {
         reload();
+        getReminder()
+            .then((reminder) => {
+                setReminderOn(reminder.enabled);
+                setReminderText(formatReminderTime(reminder.time));
+            })
+            .catch(() => setReminderMessage('Não consegui ler o lembrete.'));
     }, []);
+
+    async function scheduleReminder() {
+        const time = parseReminderTime(reminderText);
+        if (time === null) {
+            setReminderMessage('Escreva a hora como 08:00.');
+            return;
+        }
+        if ((await enableReminder(time)) === 'denied') {
+            setReminderOn(false);
+            setReminderMessage('Sem permissão para notificações. Pode ativá-la nas definições do Android.');
+            return;
+        }
+        setReminderOn(true);
+        setReminderText(formatReminderTime(time));
+        setReminderMessage(`Lembrete todos os dias às ${formatReminderTime(time)}.`);
+    }
+
+    async function handleReminder(turnOn: boolean) {
+        setReminderBusy(true);
+        setReminderMessage(null);
+        try {
+            if (turnOn) {
+                await scheduleReminder();
+            } else {
+                await disableReminder();
+                setReminderOn(false);
+            }
+        } catch {
+            setReminderMessage('Não consegui alterar o lembrete. Tente outra vez.');
+        } finally {
+            setReminderBusy(false);
+        }
+    }
 
     async function handleSave() {
         const kg = parseWeight(text);
@@ -81,7 +128,8 @@ export default function WeightScreen() {
     }
 
     return (
-        <ScrollView contentContainerStyle={styles.container}>
+        <KeyboardAvoidingView style={styles.flex} behavior="padding" keyboardVerticalOffset={headerHeight}>
+        <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
             <TextInput
                 style={styles.input}
                 value={text}
@@ -130,7 +178,26 @@ export default function WeightScreen() {
                     </Pressable>
                 </View>
             ))}
+
+            <Text style={styles.section}>Lembrete diário</Text>
+            <View style={styles.row}>
+                <TextInput
+                    style={[styles.input, styles.flex]}
+                    value={reminderText}
+                    onChangeText={setReminderText}
+                    placeholder="Hora (ex.: 08:00)"
+                    keyboardType="numbers-and-punctuation"
+                />
+                <Switch value={reminderOn} onValueChange={handleReminder} disabled={reminderBusy} />
+            </View>
+            {reminderOn && (
+                <Pressable style={[styles.button, reminderBusy && styles.disabled]} onPress={() => handleReminder(true)} disabled={reminderBusy}>
+                    <Text style={styles.buttonText}>Guardar hora</Text>
+                </Pressable>
+            )}
+            {reminderMessage && <Text style={styles.muted}>{reminderMessage}</Text>}
         </ScrollView>
+        </KeyboardAvoidingView>
     );
 }
 
@@ -151,4 +218,4 @@ const styles = StyleSheet.create({
     flex: { flex: 1 },
     muted: { color: '#666' },
     remove: { color: '#c00' },
-});
+});
