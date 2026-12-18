@@ -218,4 +218,4 @@ const styles = StyleSheet.create({
     flex: { flex: 1 },
     muted: { color: '#666' },
     remove: { color: '#c00' },
-});
+});
