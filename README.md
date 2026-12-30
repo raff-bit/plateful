@@ -26,8 +26,10 @@ The LLM never provides nutrition values: it only interprets the text. Every numb
 - Daily totals and progress against personal calorie and macro goals
 - Manual entry (values per 100 g) when a food isn't found
 - Server-side retry and clear error messages when the LLM is slow or fails
+- Meal history, weight tracking with a chart, daily reminder and CSV export
+- LLM evaluation: a hand-run script that scores the model on a list of meal phrases
 
-**Planned:** meal history, weight tracking with a chart, daily reminders, CSV export, LLM accuracy evaluation, Android build.
+**Planned:** visual polish, Android build.
 
 ## Tech stack
 
@@ -53,6 +55,8 @@ node --env-file=<.env> scripts/import-insa.ts <file.xlsx>
 The `.env` used here needs `SUPABASE_URL` and `SUPABASE_SECRET_KEY`.
 
 Tests and type checking: `npm test` and `npm run typecheck`.
+
+LLM evaluation: `npm run eval:llm`. It calls the real services, so it is not part of the tests. It reads `GEMINI_API_KEY`, `USDA_API_KEY`, `SUPABASE_URL` and `SUPABASE_SECRET_KEY` from `../plateful-data/.env`, outside the repository.
 
 ## Data sources
 
