@@ -73,9 +73,11 @@ const MacroCard = memo(function MacroCard({ lens, name, width, phase, total, goa
     picked.value = withTiming(selected ? 1 : 0, timing(350));
   }, [selected, picked]);
 
+  const lit = mix(accent, colors.card, 0.17);
+  const edge = mix(accent, colors.card, 0.62);
   const style = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(picked.value, [0, 1], [colors.card, mix(accent, colors.card, 0.17)]),
-    borderColor: interpolateColor(picked.value, [0, 1], [colors.line, mix(accent, colors.card, 0.62)]),
+    backgroundColor: interpolateColor(picked.value, [0, 1], [colors.card, lit]),
+    borderColor: interpolateColor(picked.value, [0, 1], [colors.line, edge]),
   }));
 
   const hint =
