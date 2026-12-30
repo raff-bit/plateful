@@ -67,6 +67,24 @@ describe('pickBest', () => {
     const snacks = [food('470', 'Bolacha torrada'), food('698', 'Amêndoa, miolo, torrada, sem pele')];
     expect(pickBest(searchWords('torrada'), snacks)).toBeNull();
   });
+
+  it('não troca um alimento pela versão em pó ou seca', () => {
+    const dry = [
+      food('1', 'Leite meio gordo, pó', 427),
+      food('2', 'Leite UHT meio gordo, valor médio', 47),
+      food('3', 'Café solúvel em pó', 272),
+      food('4', 'Maçã seca', 257),
+    ];
+    expect(pickBest(searchWords('leite meio-gordo'), dry)?.code).toBe('2');
+    expect(pickBest(searchWords('café'), dry)).toBeNull();
+    expect(pickBest(searchWords('maçã'), dry)).toBeNull();
+  });
+
+  it('encontra a versão em pó ou seca quando é pedida', () => {
+    const dry = [food('1', 'Leite meio gordo, pó', 427), food('4', 'Maçã seca', 257)];
+    expect(pickBest(searchWords('leite em pó'), dry)?.code).toBe('1');
+    expect(pickBest(searchWords('maçã seca'), dry)?.code).toBe('4');
+  });
   
 });
 
