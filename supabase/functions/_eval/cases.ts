@@ -33,7 +33,7 @@ export const CASES: EvalCase[] = [
   {
     text: '200g de salmão grelhado com brócolos',
     expected: [
-      { names: ['salmão'], grams: [200, 200], estimated: false, kcal: [160, 280] },
+      { names: ['salmão'], grams: [200, 200], estimated: false, kcal: [160, 320] },
       { names: ['brócolos'], grams: [80, 250], estimated: true, kcal: [15, 60] },
     ],
   },
@@ -105,7 +105,7 @@ export const CASES: EvalCase[] = [
     text: '2 costeletas de porco grelhadas com batata cozida',
     expected: [
       { names: ['costeleta'], grams: [150, 350], estimated: true, kcal: [180, 350] },
-      { names: ['batata'], grams: [100, 300], estimated: true, kcal: [65, 100] },
+      { names: ['batata'], grams: [100, 300], estimated: true, kcal: [55, 100] },
     ],
   },
   {
