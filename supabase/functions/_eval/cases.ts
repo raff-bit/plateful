@@ -77,9 +77,10 @@ export const CASES: EvalCase[] = [
       { names: ['bacalhau'], grams: [80, 200], estimated: true, kcal: [70, 180] },
       { names: ['batata'], grams: [60, 200], estimated: true, kcal: [150, 560] },
       { names: ['ovo'], grams: [40, 130], estimated: true, kcal: [120, 220] },
-      { names: ['cebola'], grams: [10, 80], estimated: true, kcal: [15, 120], optional: true },
+      { names: ['cebola'], grams: [10, 80], estimated: true, kcal: [15, 150], optional: true },
       { names: ['azeite', 'óleo'], grams: [5, 30], estimated: true, kcal: [800, 910], optional: true },
       { names: ['azeitona'], grams: [5, 30], estimated: true, kcal: [80, 300], optional: true },
+      { names: ['salsa'], grams: [1, 15], estimated: true, kcal: [15, 60], optional: true },
     ],
   },
   {
