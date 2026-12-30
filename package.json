@@ -23,6 +23,7 @@
   "devDependencies": {
     "@types/jest": "30.0.0",
     "@types/react": "~19.3.0",
+    "deno": "^2.9.10",
     "exceljs": "^4.4.0",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.16",
@@ -36,7 +37,8 @@
     "web": "expo start --web",
     "test": "jest",
     "test:watch": "jest --watch",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "eval:llm": "deno run --no-lock --node-modules-dir=none --env-file=../plateful-data/.env --allow-env --allow-sys=osRelease --allow-net=generativelanguage.googleapis.com,api.nal.usda.gov,*.supabase.co supabase/functions/_eval/run.ts"
   },
   "jest": {
     "preset": "jest-expo"
