@@ -15,6 +15,10 @@ const STOP_WORDS = new Set([
     'em', 'na', 'no', 'nas', 'nos', 'ao', 'aos', 'um', 'uma',
 ]);
 
+// Versões em pó ou secas têm várias vezes as calorias do alimento normal:
+// só servem se a pesquisa as pedir.
+const DRY_WORDS = ['po', 'soluvel', 'seco', 'seca', 'desidratado', 'desidratada'];
+
 function normalize(text: string): string {
     return text
         .toLowerCase()
@@ -46,8 +50,10 @@ export function pickBest(queryWords: string[], foods: InsaFood[]): InsaFood | nu
     const matches = foods.filter(
         (food) =>
             queryWords.includes(food.search_words[0]) &&
-            queryWords.every((word) => food.search_words.includes(word)),
-    ); matches.sort((a, b) => a.search_words.length - b.search_words.length || a.name.length - b.name.length);
+            queryWords.every((word) => food.search_words.includes(word)) &&
+            !DRY_WORDS.some((word) => food.search_words.includes(word) && !queryWords.includes(word)),
+    );
+    matches.sort((a, b) => a.search_words.length - b.search_words.length || a.name.length - b.name.length);
     return matches[0] ?? null;
 }
 

@@ -34,19 +34,37 @@ export function foodFromUsda(food: UsdaFood): FoundFood | null {
   };
 }
 
+// "Eggs" e "egg", "strawberries" e "strawberry" dão o mesmo radical.
+function stem(word: string): string {
+  return word.replace(/(ies|es|ie|s|y|e)$/, '');
+}
+
+function stems(text: string): string[] {
+  return (text.toLowerCase().match(/[a-z]+/g) ?? []).map(stem);
+}
+
+// A USDA devolve sempre "o mais parecido". A primeira palavra da pesquisa é o
+// alimento principal ("turkey steak, grilled") e tem de estar na descrição.
+export function pickUsda(query: string, foods: UsdaFood[]): FoundFood | null {
+  const [mainWord] = stems(query);
+  if (!mainWord) return null;
+  for (const food of foods) {
+    if (!stems(food.description).includes(mainWord)) continue;
+    const found = foodFromUsda(food);
+    if (found) return found;
+  }
+  return null;
+}
+
 export async function searchUsda(query: string, apiKey: string): Promise<FoundFood | null> {
   const url = `https://api.nal.usda.gov/fdc/v1/foods/search?api_key=${encodeURIComponent(apiKey)}`;
   const response = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query, dataType: ['Foundation', 'SR Legacy'], pageSize: 5 }),
+    body: JSON.stringify({ query, dataType: ['Foundation', 'SR Legacy'], pageSize: 10 }),
     signal: AbortSignal.timeout(3000),
   });
   if (!response.ok) throw new Error(`A USDA respondeu ${response.status}`);
   const data = (await response.json()) as { foods?: UsdaFood[] };
-  for (const food of data.foods ?? []) {
-    const found = foodFromUsda(food);
-    if (found) return found;
-  }
-  return null;
+  return pickUsda(query, data.foods ?? []);
 }
