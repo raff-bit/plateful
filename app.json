@@ -5,7 +5,8 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#131512",
     "ios": {
       "supportsTablet": true
     },
@@ -26,7 +27,17 @@
       "expo-sqlite",
       "expo-router",
       "expo-status-bar",
-      "expo-sharing"
+      "expo-sharing",
+      "@react-native-community/datetimepicker",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#131512",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 120
+        }
+      ]
     ]
   }
 }

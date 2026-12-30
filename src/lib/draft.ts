@@ -1,4 +1,4 @@
-import { nutritionForGrams, type Nutrition } from '../../supabase/functions/_shared/nutrition';
+import { nutritionForGrams, sumNutrition, type Nutrition } from '../../supabase/functions/_shared/nutrition';
 import type { FoundFood } from '../../supabase/functions/_shared/usda';
 
 export type InterpretedResultItem = { namePt: string; grams: number; estimated: boolean; food: FoundFood | null };
@@ -12,7 +12,11 @@ export type ManualFood = {
   per100g: Nutrition | null;
 };
 
+export type FoodSource = FoundFood['source'] | ManualFood['source'];
+
 export type DraftItem = {
+  /** Identifica a linha no ecrã, para não trocar campos quando se remove uma do meio. */
+  id: string;
   name: string;
   grams: number;
   estimated: boolean;
@@ -22,6 +26,24 @@ export type DraftItem = {
 
 export type Draft = { items: DraftItem[] };
 
+/** Um item no formato em que a base de dados o guarda. */
+export type SaveItem = Nutrition & {
+  name: string;
+  grams: number;
+  estimated: boolean;
+  source: FoodSource;
+  source_food_id: string | null;
+};
+
+export const MAX_GRAMS = 5000;
+
+let lastId = 0;
+
+function newId(): string {
+  lastId += 1;
+  return `item-${lastId}`;
+}
+
 const EMPTY_INPUT: Record<ManualField, string> = { kcal: '', protein: '', carbs: '', fat: '' };
 
 function nutritionOf(grams: number, per100g: Nutrition | null): Nutrition | null {
@@ -30,6 +52,7 @@ function nutritionOf(grams: number, per100g: Nutrition | null): Nutrition | null
 
 export function manualItem(name = '', grams = 100, estimated = false): DraftItem {
   return {
+    id: newId(),
     name,
     grams,
     estimated,
@@ -43,6 +66,7 @@ export function draftFromInterpretation(result: InterpretedResultItem[]): Draft 
     items: result.map((item) =>
       item.food
         ? {
+            id: newId(),
             name: item.namePt,
             grams: item.grams,
             estimated: item.estimated,
@@ -90,7 +114,12 @@ export function canSave(draft: Draft): boolean {
   return draft.items.length > 0 && draft.items.every((item) => item.name.trim() !== '' && item.nutrition !== null);
 }
 
-export function toSaveItems(items: DraftItem[]) {
+/** Soma do que já tem valores; as linhas manuais por preencher ainda não contam. */
+export function draftTotals(draft: Draft): Nutrition {
+  return sumNutrition(draft.items.flatMap((item) => item.nutrition ?? []));
+}
+
+export function toSaveItems(items: DraftItem[]): SaveItem[] {
   return items.map((item) => {
     if (!item.nutrition) throw new Error(`O item "${item.name}" está por preencher.`);
     return {

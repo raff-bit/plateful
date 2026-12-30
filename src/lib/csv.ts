@@ -1,4 +1,4 @@
-import { lisbonDay } from './dayTotals';
+import { lisbonDay } from './lisbonTime';
 import { formatTime } from './format';
 
 export type ExportSource = 'insa' | 'usda' | 'manual';
