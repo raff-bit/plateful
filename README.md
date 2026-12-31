@@ -30,8 +30,7 @@ The LLM never provides nutrition values: it only interprets the text. Every numb
 - Server-side retry and clear error messages when the LLM is slow or fails
 - The last 50 days one swipe away, weight tracking with a chart, several reminders a day and CSV export
 - LLM evaluation: a hand-run script that scores the model on a list of meal phrases
-
-**Planned:** Android build.
+- Installable Android app (APK), so it runs on the phone without Expo Go or a dev server
 
 ## Tech stack
 
@@ -40,6 +39,7 @@ The LLM never provides nutrition values: it only interprets the text. Every numb
 - **LLM:** Google Gemini
 - **Nutrition data:** INSA food composition table, USDA FoodData Central
 - **Tests:** Jest
+- **Android build:** EAS Build
 
 ## Running locally
 
