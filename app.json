@@ -15,9 +15,11 @@
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "monochromeImage": "./assets/android-icon-monochrome.png",
+        "package": "com.raffbit.plateful"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.raffbit.plateful"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -38,6 +40,17 @@
           "imageWidth": 120
         }
       ]
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "9a2b4287-d4da-4d77-87d1-a8956159a449"
+      }
+    },
+    "owner": "raff-bit"
   }
 }
