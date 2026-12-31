@@ -1,54 +1,34 @@
+import type { SaveItem } from './draft';
+import { toMeal, type Meal } from './meal';
 import { supabase } from './supabase';
-import { toSaveItems, type DraftItem } from './draft';
-import { lisbonDay } from './dayTotals';
-import { historyDays, type HistoryDay } from './history';
-import type { Nutrition } from '../../supabase/functions/_shared/nutrition';
 
-export type MealOfDay = {
-  id: string;
-  eatenAt: string;
-  originalText: string;
-  items: (Nutrition & { name: string })[];
-};
+const DAY_MS = 24 * 60 * 60 * 1000;
 
-const HOUR_MS = 60 * 60 * 1000;
-const LOOKBACK_MS = 36 * HOUR_MS;
-const HISTORY_DAYS = 50;
+/** Dias que a app mostra, contando com hoje. */
+export const DAYS_SHOWN = 50;
 
-export async function saveMeal(originalText: string, items: DraftItem[]): Promise<void> {
-  const { error } = await supabase.rpc('save_meal', {
+export async function saveMeal(originalText: string, eatenAt: string, items: SaveItem[]): Promise<string> {
+  const { data, error } = await supabase.rpc('save_meal', {
     p_original_text: originalText,
-    p_eaten_at: new Date().toISOString(),
-    p_items: toSaveItems(items),
+    p_eaten_at: eatenAt,
+    p_items: items,
   });
   if (error) throw error;
+  return data as string;
 }
 
-async function fetchMealsSince(since: Date): Promise<MealOfDay[]> {
+/** Refeições dos últimos dias, da mais recente para a mais antiga. */
+export async function fetchMeals(): Promise<Meal[]> {
+  const since = new Date(Date.now() - DAYS_SHOWN * DAY_MS);
   const { data, error } = await supabase
     .from('meals')
-    .select('id, eaten_at, original_text, meal_items(name, kcal, protein, carbs, fat)')
+    .select(
+      'id, eaten_at, original_text, meal_items(name, grams, estimated, source, source_food_id, kcal, protein, carbs, fat)',
+    )
     .gte('eaten_at', since.toISOString())
     .order('eaten_at', { ascending: false });
   if (error) throw error;
-
-  return data.map((meal) => ({
-    id: meal.id,
-    eatenAt: meal.eaten_at,
-    originalText: meal.original_text,
-    items: meal.meal_items,
-  }));
-}
-
-export async function fetchTodayMeals(): Promise<MealOfDay[]> {
-  const meals = await fetchMealsSince(new Date(Date.now() - LOOKBACK_MS));
-  const today = lisbonDay(new Date());
-  return meals.filter((meal) => lisbonDay(new Date(meal.eatenAt)) === today);
-}
-
-export async function fetchHistory(): Promise<HistoryDay<MealOfDay>[]> {
-  const meals = await fetchMealsSince(new Date(Date.now() - HISTORY_DAYS * 24 * HOUR_MS));
-  return historyDays(meals, lisbonDay(new Date()));
+  return data.map((record) => toMeal(record));
 }
 
 export async function deleteMeal(id: string): Promise<void> {

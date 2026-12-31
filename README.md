@@ -5,9 +5,9 @@ Calorie tracking where you just write what you ate. Type "2 eggs and a slice of 
 > Personal project, in active development.
 
 <p>
-  <img src="assets/readme/confirm.jpg" width="260" alt="Meal confirmation: items, grams and source (INSA or USDA)">
-  <img src="assets/readme/today.jpg" width="260" alt="Daily totals against goals">
-  <img src="assets/readme/goals.jpg" width="260" alt="Daily goals">
+  <img src="assets/readme/today.jpg" width="260" alt="Today: a dial with the calories left, the three macros and the day's meals">
+  <img src="assets/readme/confirm.jpg" width="260" alt="Reviewing a meal: items, grams and source, with the dial previewing the day">
+  <img src="assets/readme/progress.jpg" width="260" alt="Progress: calories per day and weight over time">
 </p>
 
 ## How it works
@@ -23,17 +23,19 @@ The LLM never provides nutrition values: it only interprets the text. Every numb
 
 - Email and password login, with row-level security so each user only sees their own data
 - Meal logging from free text, with editable items before saving
-- Daily totals and progress against personal calorie and macro goals
+- One dashboard for the day: a dial with the calories left, a segment per meal, and the macros
+- Live preview: the dial shows where the day would land while you adjust the grams
+- One tap to repeat what you usually eat at that hour, and undo for anything you log or delete
 - Manual entry (values per 100 g) when a food isn't found
 - Server-side retry and clear error messages when the LLM is slow or fails
-- Meal history, weight tracking with a chart, daily reminder and CSV export
+- The last 50 days one swipe away, weight tracking with a chart, several reminders a day and CSV export
 - LLM evaluation: a hand-run script that scores the model on a list of meal phrases
 
-**Planned:** visual polish, Android build.
+**Planned:** Android build.
 
 ## Tech stack
 
-- **App:** Expo (React Native), Expo Router, TypeScript
+- **App:** Expo (React Native), Expo Router, Reanimated, TypeScript
 - **Backend:** Supabase (Postgres, Auth, row-level security, Edge Functions on Deno)
 - **LLM:** Google Gemini
 - **Nutrition data:** INSA food composition table, USDA FoodData Central

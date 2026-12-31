@@ -2,7 +2,7 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { supabase } from './supabase';
 import { mealsToCsv, toExportRows, type ExportRow } from './csv';
-import { lisbonDay } from './dayTotals';
+import { lisbonDay } from './lisbonTime';
 
 const PAGE_SIZE = 1000;
 

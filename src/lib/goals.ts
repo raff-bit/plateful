@@ -19,11 +19,3 @@ export function progress(total: number, goal: number): Progress {
   const status: ProgressStatus = shown < goal ? 'below' : shown === goal ? 'reached' : 'above';
   return { total: shown, goal, remaining, fraction, status };
 }
-
-export function parseGoal(text: string): number | null {
-  const trimmed = text.trim().replace(',', '.');
-  if (trimmed === '') return null;
-  const value = Number(trimmed);
-  if (!Number.isFinite(value) || value < 0 || value > 20000) return null;
-  return Math.round(value);
-}

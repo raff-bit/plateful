@@ -1,4 +1,4 @@
-import { parseGoal, progress } from '../src/lib/goals';
+import { progress } from '../src/lib/goals';
 
 describe('progress', () => {
   it('abaixo do objetivo: mostra o que falta', () => {
@@ -19,20 +19,5 @@ describe('progress', () => {
 
   it('objetivo 0 com alguma coisa comida está acima', () => {
     expect(progress(10, 0)).toMatchObject({ fraction: 1, status: 'above' });
-  });
-});
-
-describe('parseGoal', () => {
-  it.each([
-    ['2000', 2000],
-    [' 150 ', 150],
-    ['62,5', 63],
-    ['0', 0],
-  ])('"%s" dá %d', (text, value) => {
-    expect(parseGoal(text)).toBe(value);
-  });
-
-  it.each(['', 'abc', '-5', '99999'])('"%s" é inválido', (text) => {
-    expect(parseGoal(text)).toBeNull();
   });
 });
