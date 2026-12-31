@@ -7,9 +7,10 @@ export const easeOut = Easing.bezier(0.16, 1, 0.3, 1);
 export const easeInOut = Easing.bezier(0.6, 0, 0.15, 1);
 export const easeSweep = Easing.bezier(0.5, 0, 0.25, 1);
 
-export function timing(duration: number, easing: WithTimingConfig['easing'] = easeOut): WithTimingConfig {
+export function timing(duration: number, easing?: WithTimingConfig['easing']): WithTimingConfig {
   'worklet';
-  return { duration, easing };
+  // A curva escolhe-se aqui dentro: na thread da interface, um valor por omissão nos parâmetros não vê `easeOut`.
+  return { duration, easing: easing ?? easeOut };
 }
 
 /** Mola curta para coisas que se tocam. */
